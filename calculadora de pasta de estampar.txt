@@ -1,0 +1,205 @@
+import React, { useState } from 'react';
+import { Plus, Trash2, Droplet } from 'lucide-react';
+
+export default function App() {
+  // Estado para a Formulação
+  const [quantidadePasta, setQuantidadePasta] = useState(50);
+  const [unidade, setUnidade] = useState('g'); // 'g' ou 'kg'
+  const [corantes, setCorantes] = useState([
+    { id: 1, nome: 'Amarelo P1', gkg: 2.34, pureza: 100 },
+    { id: 2, nome: 'Azul P5', gkg: 0.081, pureza: 100 },
+    { id: 3, nome: 'Vermelho P2', gkg: 1.13, pureza: 100 },
+  ]);
+
+  // Funções de Formulação
+  const adicionarCorante = () => {
+    const novoId = corantes.length > 0 ? Math.max(...corantes.map(c => c.id)) + 1 : 1;
+    setCorantes([...corantes, { id: novoId, nome: 'Novo Corante', gkg: 0, pureza: 100 }]);
+  };
+
+  const removerCorante = (id) => {
+    setCorantes(corantes.filter(c => c.id !== id));
+  };
+
+  const atualizarCorante = (id, campo, valor) => {
+    setCorantes(corantes.map(c => 
+      c.id === id ? { ...c, [campo]: valor } : c
+    ));
+  };
+
+  const calcularQuantidadeCorante = (gkg, pureza = 100) => {
+    const qtd = parseFloat(quantidadePasta) || 0;
+    const concentracao = parseFloat(gkg) || 0;
+    const percentual = parseFloat(pureza) || 100;
+    
+    // Se a unidade for gramas, converte para kg para o cálculo base (g/kg)
+    const multiplicador = unidade === 'kg' ? qtd : qtd / 1000;
+    
+    // Cálculo base considerando corante 100% puro
+    const quantidadePura = concentracao * multiplicador;
+    
+    // Ajusta a quantidade a ser pesada com base na diluição (pureza)
+    // Ex: Se a pureza for 5%, vai calcular (Quantidade / 0.05), exigindo 20x mais peso
+    const quantidadeReal = quantidadePura / (percentual / 100);
+
+    return quantidadeReal.toFixed(3);
+  };
+
+  const calcularTotalCorantes = () => {
+    return corantes.reduce((total, corante) => {
+      return total + parseFloat(calcularQuantidadeCorante(corante.gkg, corante.pureza) || 0);
+    }, 0);
+  };
+
+  const calcularPastaMadre = () => {
+    const qtd = parseFloat(quantidadePasta) || 0;
+    const totalGrama = unidade === 'kg' ? qtd * 1000 : qtd;
+    const totalCorantes = calcularTotalCorantes();
+    const pastaMadre = totalGrama - totalCorantes;
+    // Retorna 0 caso o valor dos corantes exceda o total (prevenção de erros)
+    return Math.max(0, pastaMadre).toFixed(3); 
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 font-sans pb-20 md:pb-0 md:max-w-md md:mx-auto md:shadow-2xl md:min-h-[800px] md:mt-10 md:rounded-3xl overflow-hidden relative">
+      
+      {/* Cabeçalho */}
+      <div className="bg-blue-600 text-white p-5 rounded-b-2xl shadow-md">
+        <h1 className="text-xl font-bold flex items-center gap-2">
+          <Droplet size={24} />
+          Estamparia App
+        </h1>
+        <p className="text-blue-100 text-sm mt-1">Cálculo de Pastas e Corantes</p>
+      </div>
+
+      {/* Conteúdo: Formulação */}
+      <div className="p-4 space-y-4 mt-2">
+        
+        {/* Card: Quantidade de Pasta */}
+        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+          <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+            Quantidade de Pasta Desejada
+          </label>
+          <div className="flex gap-2">
+            <input 
+              type="number" 
+              value={quantidadePasta}
+              onChange={(e) => setQuantidadePasta(e.target.value)}
+              className="flex-1 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Ex: 50"
+            />
+            <select 
+              value={unidade}
+              onChange={(e) => setUnidade(e.target.value)}
+              className="bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="g">Gramas (g)</option>
+              <option value="kg">Quilos (kg)</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Lista de Corantes */}
+        <div className="space-y-3">
+          <div className="flex justify-between items-end mb-2 px-1">
+            <h2 className="text-sm font-bold text-slate-600">Receita / Corantes</h2>
+            <span className="text-xs text-slate-400">Detalhes</span>
+          </div>
+
+          {corantes.map((corante) => (
+            <div key={corante.id} className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col gap-3 relative overflow-hidden group">
+              <div className="flex flex-col gap-3">
+                <input 
+                  type="text" 
+                  value={corante.nome}
+                  onChange={(e) => atualizarCorante(corante.id, 'nome', e.target.value)}
+                  className="w-full text-base font-bold text-slate-800 focus:outline-none focus:border-b-2 focus:border-blue-500 bg-transparent placeholder-slate-300 pr-8"
+                  placeholder="Nome do Corante"
+                />
+                
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Concentração (g/kg)</label>
+                    <input 
+                      type="number" 
+                      value={corante.gkg}
+                      onChange={(e) => atualizarCorante(corante.id, 'gkg', parseFloat(e.target.value) || 0)}
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2 py-2 text-center text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="0.00"
+                      step="0.01"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Pureza (%)</label>
+                    <div className="relative">
+                      <input 
+                        type="number" 
+                        value={corante.pureza}
+                        onChange={(e) => atualizarCorante(corante.id, 'pureza', parseFloat(e.target.value) || 0)}
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-2 py-2 text-center text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="100"
+                        step="1"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-blue-50 rounded-xl p-3 flex justify-between items-center border border-blue-100 mt-1">
+                <span className="text-xs font-semibold text-blue-800">Pesar (Adicionar):</span>
+                <span className="text-lg font-black text-blue-600">
+                  {calcularQuantidadeCorante(corante.gkg, corante.pureza)} <span className="text-sm font-bold">g</span>
+                </span>
+              </div>
+
+              <button 
+                onClick={() => removerCorante(corante.id)}
+                className="absolute top-4 right-2 text-slate-300 hover:text-red-500 transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                aria-label="Remover corante"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Botão Adicionar Corante */}
+        <button 
+          onClick={adicionarCorante}
+          className="w-full py-4 border-2 border-dashed border-slate-300 rounded-2xl text-slate-500 font-semibold flex justify-center items-center gap-2 hover:bg-slate-50 hover:text-blue-600 hover:border-blue-300 transition-all"
+        >
+          <Plus size={20} />
+          Adicionar Corante
+        </button>
+
+        {/* Resumo e Pasta Madre */}
+        <div className="bg-slate-800 text-white p-5 rounded-2xl shadow-lg mt-4">
+          <h3 className="text-sm font-bold text-slate-300 uppercase tracking-wider mb-3">Resumo da Receita</h3>
+          <div className="space-y-2 mb-4">
+            <div className="flex justify-between text-sm">
+              <span className="text-slate-400">Total de Corantes:</span>
+              <span className="font-semibold">{calcularTotalCorantes().toFixed(3)} g</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-slate-400">Pasta Final Desejada:</span>
+              <span className="font-semibold">{quantidadePasta} {unidade}</span>
+            </div>
+          </div>
+          <div className="pt-4 border-t border-slate-700 flex justify-between items-center">
+            <div>
+              <span className="block text-xs font-bold text-blue-400 uppercase tracking-wider">Pasta Madre (Base)</span>
+              <span className="text-xs text-slate-400">Quantidade a pesar</span>
+            </div>
+            <div className="text-right">
+              <span className="text-2xl font-black text-white">
+                {calcularPastaMadre()} <span className="text-base font-bold text-blue-400">g</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+}
